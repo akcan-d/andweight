@@ -112,6 +112,7 @@ import com.measured.app.domain.UserProfile
 import com.measured.app.domain.WeekGrouping
 import com.measured.app.ui.AppViewModelProvider
 import com.measured.app.ui.common.InfoTooltipIcon
+import com.measured.app.ui.common.ProgressRingIcon
 import com.measured.app.ui.common.SupporterOnlyDialog
 import com.measured.app.ui.theme.themedFilterChipColors
 import java.time.DayOfWeek
@@ -298,12 +299,12 @@ fun JourneyScreen(
         LazyColumn(
             modifier = Modifier.weight(1f),
             contentPadding = PaddingValues(
-                start = 20.dp,
-                end = 20.dp,
-                top = 12.dp,
-                bottom = contentPadding.calculateBottomPadding() + 20.dp,
+                start = 16.dp,
+                end = 16.dp,
+                top = 8.dp,
+                bottom = contentPadding.calculateBottomPadding() + 16.dp,
             ),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (milestones.isNotEmpty()) {
                 item { MilestonesEntryCard(milestones, onClick = onShowMilestones) }
@@ -443,7 +444,7 @@ private fun JourneyEntryCard(
 ) {
     Card(modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)) {
         Row(
-            modifier = Modifier.padding(16.dp).fillMaxWidth(),
+            modifier = Modifier.padding(12.dp).fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -491,10 +492,10 @@ fun MilestonesScreen(
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
                 .padding(
-                    start = 20.dp,
-                    end = 20.dp,
-                    top = topBarPadding.calculateTopPadding() + 12.dp,
-                    bottom = contentPadding.calculateBottomPadding() + 20.dp,
+                    start = 16.dp,
+                    end = 16.dp,
+                    top = topBarPadding.calculateTopPadding() + 8.dp,
+                    bottom = contentPadding.calculateBottomPadding() + 16.dp,
                 ),
         ) {
             MilestonesSection(milestones)
@@ -530,10 +531,10 @@ fun ResearchScreen(
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
                 .padding(
-                    start = 20.dp,
-                    end = 20.dp,
-                    top = topBarPadding.calculateTopPadding() + 12.dp,
-                    bottom = contentPadding.calculateBottomPadding() + 20.dp,
+                    start = 16.dp,
+                    end = 16.dp,
+                    top = topBarPadding.calculateTopPadding() + 8.dp,
+                    bottom = contentPadding.calculateBottomPadding() + 16.dp,
                 ),
         ) {
             HealthBenefitsSection(benefits)
@@ -545,7 +546,7 @@ fun ResearchScreen(
 private fun MilestonesMascot() {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(
-            modifier = Modifier.fillMaxWidth().padding(26.dp),
+            modifier = Modifier.fillMaxWidth().padding(20.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -636,7 +637,7 @@ private fun MilestonesMascot() {
 private fun MilestonesSection(milestones: List<Milestone>) {
     if (milestones.isEmpty()) return
 
-    Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         if (milestones.none { it.achieved }) {
             Text(
                 "Keep logging to earn your first milestone.",
@@ -740,19 +741,36 @@ private fun AchievementCard(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(48.dp)
-                        .clip(CircleShape)
-                        .background(badgeColor),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(
-                        milestoneIcon(milestone),
-                        contentDescription = null,
-                        tint = badgeContentColor,
-                        modifier = Modifier.size(24.dp),
+                val badge: @Composable () -> Unit = {
+                    Box(
+                        modifier = Modifier
+                            .size(48.dp)
+                            .clip(CircleShape)
+                            .background(badgeColor),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Icon(
+                            milestoneIcon(milestone),
+                            contentDescription = null,
+                            tint = badgeContentColor,
+                            modifier = Modifier.size(24.dp),
+                        )
+                    }
+                }
+                // Not-yet-reached rungs get a thin progress ring around the badge, showing how
+                // close this specific rung is (not the overall goal) - an "up next" card otherwise
+                // looked identical whether it was one day away or just unlocked, which hid exactly
+                // the thing someone checking in on their progress most wants to see at a glance.
+                if (milestone.progress != null) {
+                    ProgressRingIcon(
+                        progress = milestone.progress,
+                        diameter = 58.dp,
+                        strokeWidth = 3.dp,
+                        ringColor = MaterialTheme.colorScheme.primary,
+                        content = badge,
                     )
+                } else {
+                    badge()
                 }
                 Spacer(Modifier.height(6.dp))
                 Text(
@@ -859,16 +877,25 @@ private fun categoryContentColor(category: MilestoneCategory): Color = when (cat
 private fun DataFillRateCard(fillRate: DataFillRateResult) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
+            modifier = Modifier.fillMaxWidth().padding(12.dp),
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text("Check-in rate", style = MaterialTheme.typography.bodyMedium)
-            Text(
-                "${fillRate.percent}% (${fillRate.loggedDays}/${fillRate.totalDays})",
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.SemiBold,
-            )
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                ProgressRingIcon(
+                    progress = fillRate.percent / 100f,
+                    diameter = 22.dp,
+                    strokeWidth = 3.dp,
+                    ringColor = MaterialTheme.colorScheme.primary,
+                    content = {},
+                )
+                Text(
+                    "${fillRate.percent}% (${fillRate.loggedDays}/${fillRate.totalDays})",
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
         }
     }
 }
@@ -923,7 +950,7 @@ private fun HealthBenefitsSection(benefits: List<HealthBenefit>) {
 @Composable
 private fun ResearchFactRow(fact: HealthBenefit, expanded: Boolean, onToggle: () -> Unit) {
     Card(modifier = Modifier.fillMaxWidth().clickable(onClick = onToggle)) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 Icon(
                     Icons.Outlined.CheckCircle,
@@ -1036,7 +1063,7 @@ private fun WeightTrendCard(
     val goalColor = MaterialTheme.colorScheme.tertiary
 
     Card(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text("Weight trend", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
 
             val unit = profile?.weightUnit
@@ -1100,7 +1127,7 @@ private fun CalorieTrendCard(
     val lineColor = MaterialTheme.colorScheme.secondary
 
     Card(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("Calorie trend", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                 InfoTooltipIcon(

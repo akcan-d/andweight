@@ -24,6 +24,8 @@ import androidx.compose.material.icons.outlined.ChevronLeft
 import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.DonutLarge
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.ExpandLess
+import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.LinearScale
 import androidx.compose.material.icons.outlined.Lock
@@ -101,8 +103,6 @@ private val dateFormatter = DateTimeFormatter.ofPattern("MMM d")
 fun TodayScreen(
     contentPadding: PaddingValues,
     onEditProfile: () -> Unit,
-    initialDate: LocalDate? = null,
-    onInitialDateConsumed: () -> Unit = {},
     initialShortcutTarget: String? = null,
     onInitialShortcutTargetConsumed: () -> Unit = {},
     viewModel: TodayViewModel = viewModel(factory = AppViewModelProvider.Factory),
@@ -112,16 +112,6 @@ fun TodayScreen(
     val confidence by viewModel.confidence.collectAsState()
     val plateau by viewModel.plateau.collectAsState()
     val isSupporter by viewModel.isSupporter.collectAsState()
-
-    // Journey's "edit this day" action lands here exactly like a normal tab switch (see
-    // MainScreen) - this just jumps the day picker to the requested date once, rather than
-    // treating it as a separate screen the person needs to back out of.
-    LaunchedEffect(initialDate) {
-        if (initialDate != null) {
-            viewModel.jumpToDate(initialDate)
-            onInitialDateConsumed()
-        }
-    }
 
     // The "Log weight"/"Log meal" app shortcuts land here the same way - force the relevant
     // section open for editing even if today's already been fully logged, since the whole point
@@ -136,12 +126,12 @@ fun TodayScreen(
 
     LazyColumn(
         contentPadding = PaddingValues(
-            start = 20.dp,
-            end = 20.dp,
-            top = contentPadding.calculateTopPadding() + 20.dp,
-            bottom = contentPadding.calculateBottomPadding() + 20.dp,
+            start = 16.dp,
+            end = 16.dp,
+            top = contentPadding.calculateTopPadding() + 16.dp,
+            bottom = contentPadding.calculateBottomPadding() + 16.dp,
         ),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         // Always the same order - the check-in card used to jump to the top whenever the
         // selected day still needed input, which read as the whole screen lurching around.
@@ -178,7 +168,7 @@ private fun StatusCard(
     var showDetails by remember { mutableStateOf(false) }
 
     Card(modifier = Modifier.fillMaxWidth()) {
-        Column(modifier = Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             if (profile == null || tdeeState == null) {
                 CircularProgressIndicator()
                 return@Column
@@ -191,7 +181,19 @@ private fun StatusCard(
                 }
             }
 
-            HeroSection(profile, tdeeState, onSaveGoalWeight, isSupporter, onSetSupporter)
+            HeroSection(profile, tdeeState, onSaveGoalWeight, isSupporter, onSetSupporter, showDetails) { showDetails = !showDetails }
+
+            // Right under the chevron that toggles it, not after the advice banner and plateau
+            // note below - those can push the chevron and the details it reveals far enough
+            // apart that toggling it looked like it did nothing.
+            if (showDetails) {
+                if (!tdeeState.recommendedCaloriesFloorApplied) {
+                    StatRow("Today's target", "${tdeeState.recommendedCalories.roundToInt()} kcal")
+                }
+                StatRow("Starting weight", "${oneDecimal(unit.fromKg(profile.startWeightKg))} ${unit.name.lowercase()}")
+                TdeeStatRow(tdeeState.currentTdee)
+                WeightTrendStatRow(tdeeState.currentWeightKg - tdeeState.earliestKnownWeightKg, unit)
+            }
 
             HorizontalDivider()
 
@@ -218,7 +220,7 @@ private fun StatusCard(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(CircleShape)
+                    .clip(MaterialTheme.shapes.medium)
                     .background(adviceContainer)
                     .padding(horizontal = 16.dp, vertical = 10.dp),
                 horizontalArrangement = Arrangement.Center,
@@ -251,21 +253,6 @@ private fun StatusCard(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error,
                 )
-            }
-
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                TextButton(onClick = { showDetails = !showDetails }) {
-                    Text(if (showDetails) "Hide details" else "Show details")
-                }
-            }
-
-            if (showDetails) {
-                if (!tdeeState.recommendedCaloriesFloorApplied) {
-                    StatRow("Today's target", "${tdeeState.recommendedCalories.roundToInt()} kcal")
-                }
-                StatRow("Starting weight", "${oneDecimal(unit.fromKg(profile.startWeightKg))} ${unit.name.lowercase()}")
-                TdeeStatRow(tdeeState.currentTdee)
-                WeightTrendStatRow(tdeeState.currentWeightKg - tdeeState.earliestKnownWeightKg, unit)
             }
         }
     }
@@ -301,11 +288,9 @@ private fun PlateauNote(weeksFlat: Int) {
                 color = MaterialTheme.colorScheme.onSecondaryContainer,
             )
             Text(
-                "Your weight's barely moved over the last $weeksFlat weeks despite keeping up with logging - " +
-                    "that's a completely normal part of the journey, not a sign something's wrong. Water " +
-                    "retention, muscle gain offsetting fat loss, and your body adjusting to a new calorie " +
-                    "level can all cause this. Stay consistent for another week or two before changing " +
-                    "anything - cutting further too soon can backfire.",
+                "Your weight's barely moved in $weeksFlat weeks despite consistent logging. That's normal " +
+                    "(water, muscle, or your body adjusting), not a sign something's wrong. Give it another " +
+                    "week or two before changing anything.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSecondaryContainer,
             )
@@ -331,6 +316,8 @@ private fun HeroSection(
     onSaveGoalWeight: (Double) -> Unit,
     isSupporter: Boolean,
     onSetSupporter: (Boolean) -> Unit,
+    showDetails: Boolean,
+    onToggleDetails: () -> Unit,
 ) {
     var heroStat by remember { mutableStateOf(HeroStat.REMAINING) }
     var displayStyle by remember { mutableStateOf(HeroDisplayStyle.RING) }
@@ -396,22 +383,24 @@ private fun HeroSection(
                 }
 
                 // Which stat the ring/bar's center number shows, and which shape it's drawn as,
-                // are two unrelated choices - they used to share one crowded row, which read as
-                // one confusing control and made the display-style icons easy to miss entirely.
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 4.dp)) {
-                    HeroStat.entries.forEach { stat ->
-                        FilterChip(
-                            selected = heroStat == stat,
-                            onClick = { heroStat = stat },
-                            label = { Text(stat.chipLabel, style = MaterialTheme.typography.labelSmall) },
-                            colors = themedFilterChipColors(),
-                        )
-                    }
-                }
+                // are two unrelated choices, but both are compact enough to share one row -
+                // chips on the left, display style on the right - rather than each claiming its
+                // own line.
                 Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.Center,
+                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        HeroStat.entries.forEach { stat ->
+                            FilterChip(
+                                selected = heroStat == stat,
+                                onClick = { heroStat = stat },
+                                label = { Text(stat.chipLabel, style = MaterialTheme.typography.labelSmall) },
+                                colors = themedFilterChipColors(),
+                            )
+                        }
+                    }
                     HeroDisplayStyleToggle(
                         selected = effectiveStyle,
                         isSupporter = isSupporter,
@@ -423,34 +412,21 @@ private fun HeroSection(
                 val daysToGoal = tdeeState.goalDate?.let { ChronoUnit.DAYS.between(LocalDate.now(), it) }?.coerceAtLeast(0) ?: 0
                 val countdown = Phrasing.goalCountdown(daysToGoal)
                 val countdownText = if (countdown.isApproximate) "~${countdown.amount}" else "${countdown.amount}"
+                val targetSuffix = tdeeState.goalDate?.let { " · ${Phrasing.formatTargetDate(it)}" }.orEmpty()
 
-                // The hero display alone only shows one reading of progress - pairing it with a
-                // rough time estimate gives a fuller picture without needing a second ring/bar.
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-                    horizontalArrangement = Arrangement.SpaceEvenly,
-                ) {
-                    MiniStat(value = countdownText, label = "${countdown.unitLabel} to go")
-                }
-
-                tdeeState.goalDate?.let {
-                    Text(
-                        "Target: ${Phrasing.formatTargetDate(it)}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+                // One line for the time estimate and target date together - these used to be a
+                // big centered number-and-label plus a separate line below it, which cost three
+                // lines for what's ultimately one fact ("about this long, landing on this date").
+                Text(
+                    "$countdownText ${countdown.unitLabel} to go$targetSuffix",
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
 
-        // Previously only visible under Show details - the number someone most wants to check at
-        // a glance shouldn't need an extra tap, regardless of which goal state the ring above is in.
-        Text(
-            "Current weight: ${oneDecimal(profile.weightUnit.fromKg(tdeeState.currentWeightKg))} ${profile.weightUnit.name.lowercase()}",
-            style = MaterialTheme.typography.bodyMedium,
-            fontWeight = FontWeight.SemiBold,
-        )
-        GoalWeightRow(profile, onSaveGoalWeight)
+        WeightSummaryRow(profile, tdeeState.currentWeightKg, onSaveGoalWeight, showDetails, onToggleDetails)
     }
 }
 
@@ -500,25 +476,55 @@ private fun HeroDisplayStyleToggle(
     }
 }
 
-/** A one-number quick edit for the goal weight, right where it's displayed - previously the only
- * way to change it was the full Edit Profile screen. [UserProfile.goalDirection] is derived from
- * how the saved value compares to the current weight, so lose/maintain/gain updates on its own. */
+/** Current weight, an arrow, and goal weight on one line - previously two separate lines ("Current
+ * weight: ..." and "Goal: ...") for what's really one fact someone glances at together. The pencil
+ * is a one-number quick edit for the goal, right where it's displayed, rather than requiring a trip
+ * to the full Edit Profile screen; [UserProfile.goalDirection] is derived from how the saved value
+ * compares to the current weight, so lose/maintain/gain updates on its own. The trailing
+ * chevron folds in the "Show details" toggle that used to be its own full-width row below. */
 @Composable
-private fun GoalWeightRow(profile: UserProfile, onSaveGoalWeight: (Double) -> Unit) {
+private fun WeightSummaryRow(
+    profile: UserProfile,
+    currentWeightKg: Double,
+    onSaveGoalWeight: (Double) -> Unit,
+    showDetails: Boolean,
+    onToggleDetails: () -> Unit,
+) {
     var showDialog by remember { mutableStateOf(false) }
     val unit = profile.weightUnit
 
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-        Text(
-            "Goal: ${oneDecimal(unit.fromKg(profile.goalWeightKg))} ${unit.name.lowercase()}",
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        IconButton(onClick = { showDialog = true }, modifier = Modifier.size(28.dp)) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+            // Explicit "Now"/"Goal" labels rather than a bare "X -> Y" - without them, which
+            // number was which wasn't actually obvious at a glance.
+            Text(
+                "Now: ${oneDecimal(unit.fromKg(currentWeightKg))} → Goal: ${oneDecimal(unit.fromKg(profile.goalWeightKg))} ${unit.name.lowercase()}",
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.SemiBold,
+            )
+            InfoTooltipIcon(
+                title = "Current and goal weight",
+                text = "\"Now\" is an average of your real logged weights from the last 7 days, not just the " +
+                    "single most recent one - a single day can be noisy (water, timing, etc.), so this smooths " +
+                    "that out. \"Goal\" is the weight you set during onboarding - tap the pencil to change it.",
+            )
+            IconButton(onClick = { showDialog = true }, modifier = Modifier.size(28.dp)) {
+                Icon(
+                    Icons.Outlined.Edit,
+                    contentDescription = "Edit goal weight",
+                    modifier = Modifier.size(15.dp),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        IconButton(onClick = onToggleDetails, modifier = Modifier.size(28.dp)) {
             Icon(
-                Icons.Outlined.Edit,
-                contentDescription = "Edit goal weight",
-                modifier = Modifier.size(15.dp),
+                if (showDetails) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
+                contentDescription = if (showDetails) "Hide details" else "Show details",
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
@@ -654,14 +660,6 @@ private fun ProgressBarDisplay(progress: Float, value: String, label: String) {
     }
 }
 
-@Composable
-private fun MiniStat(value: String, label: String) {
-    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-        Text(value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-        Text(label, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-    }
-}
-
 private fun goalProgress(profile: UserProfile, tdeeState: TdeeState): Float? {
     if (profile.goalDirection == GoalDirection.MAINTAIN) return null
     val start = tdeeState.earliestKnownWeightKg
@@ -728,8 +726,8 @@ private fun CheckInCard(viewModel: TodayViewModel, profile: UserProfile?) {
     }
     Card(modifier = Modifier.fillMaxWidth().then(borderModifier)) {
         Column(
-            modifier = Modifier.padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             DayPager(viewModel)
 

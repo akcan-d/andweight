@@ -7,6 +7,49 @@ can still include a behavior change, not just new features.
 
 ## [Unreleased]
 
+## [0.34.0] - 2026-11-17
+
+### Changed
+- "Current weight" (Status card, goal distance/date, milestones) is now a plain average of real
+  logged weights from the trailing 7 days, not just the single most recent entry - a noisy single
+  day can no longer swing it on its own
+- The Status card's "Now"/"Goal" weight row is now labeled explicitly instead of a bare number
+  pair, and its tooltip explains the new averaging
+- Shortened the plateau note's text
+- The advice banner and the plateau note now use the same corner radius
+
+### Fixed
+- Expanding "Show details" on the Status card now reveals the extra rows directly below the
+  toggle instead of far below, past the advice banner and plateau note
+
+## [0.33.0] - 2026-11-11
+
+### Changed
+- Compacted the Status tab's hero card - the time estimate and target date now share one line,
+  current and goal weight are combined into a single row (with a tap-for-explanation icon),
+  "Show details" is now a small chevron on that row instead of its own full-width button, and the
+  stat chips (To go/Percent/So far) share a row with the ring/bar display toggle instead of each
+  having their own
+
+### Fixed
+- History's Edit button no longer jumps to the Status tab - tapping it now opens an inline
+  weight/meal edit form right there in the calendar's detail panel, so fixing up several days in
+  a row doesn't mean leaving History each time
+
+## [0.32.0] - 2026-11-11
+
+### Added
+- Milestones' "up next" cards now show a thin progress ring around their icon for how close that
+  specific rung is, and the Journey check-in rate card shows a matching small ring next to its
+  percentage
+- History's "Daily" view is now a calendar grid - month navigation, a filled dot per logged day
+  (full vs. partial), and a detail panel for whichever day is selected - instead of a scrolling,
+  collapsible list of every day ever logged
+
+### Changed
+- Tightened spacing app-wide - smaller screen margins, less gap between cards, and less padding
+  inside cards - for a denser, less whitespace-heavy layout
+
 ## [0.31.0] - 2026-10-26
 
 ### Fixed
