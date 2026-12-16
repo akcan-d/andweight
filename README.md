@@ -146,22 +146,6 @@ app/src/main/java/com/measured/app/
 There's no backend and no login - everything lives in a local Room (SQLite) database on the
 device.
 
-## Opening the project (Android Studio on Windows)
-
-1. Install [Android Studio](https://developer.android.com/studio) if you haven't already.
-2. `File > Open`, select this folder, and let Gradle sync (first sync downloads the Gradle
-   distribution and Android SDK components it needs - this can take a few minutes).
-3. Create a device to run it on: `Tools > Device Manager > Create Device` (any recent phone
-   profile, API 34 is a safe default), or plug in an Android phone with USB debugging enabled.
-4. Click the green Run button (`Shift+F10`), pick your device, and the app installs and launches.
-
-No API keys, accounts, or backend setup are required - it should run immediately.
-
-### Running the tests
-
-`View > Tool Windows > Gradle`, then `Measured > app > Tasks > verification > test`, or from a
-terminal: `./gradlew test` (macOS/Linux) or `gradlew.bat test` (Windows).
-
 ## Safety note
 
 The 1200/1500 kcal floors are a blunt, general safety net, not medical advice - they exist to
