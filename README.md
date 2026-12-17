@@ -146,56 +146,6 @@ app/src/main/java/com/measured/app/
 There's no backend and no login - everything lives in a local Room (SQLite) database on the
 device.
 
-## Releasing to Google Play
-
-The app targets API 36 (`targetSdk`/`compileSdk` in `app/build.gradle.kts`), which is what Play
-requires for new apps and updates from August 31, 2026. Play raises this roughly once a year, so
-check [the current requirement](https://developer.android.com/google/play/requirements/target-sdk)
-before each release.
-
-Play takes an Android App Bundle (`.aab`), not an APK, and uses Play App Signing: Google holds the
-key that signs what users install, and you sign each upload with your own **upload key**.
-
-1. **Create the upload key (once).** Either use Android Studio's
-   `Build > Generate Signed App Bundle or APK > Android App Bundle > Create new...`, or from a
-   terminal (on Windows, `keytool` is in `C:\Program Files\Android\Android Studio\jbr\bin\`):
-
-   ```
-   keytool -genkeypair -v -keystore measured-upload.jks -alias upload -keyalg RSA -keysize 2048 -validity 10000
-   ```
-
-   Keep the `.jks` file **outside this repo** and back it up together with its passwords (e.g. a
-   password manager). If it's lost, Play can reset the upload key, but only after a support
-   request and a waiting period.
-
-2. **Point the build at it.** Create `keystore.properties` in the project root (gitignored):
-
-   ```
-   storeFile=C:/Users/you/keys/measured-upload.jks
-   storePassword=...
-   keyAlias=upload
-   keyPassword=...
-   ```
-
-   Use an absolute path with forward slashes. Relative paths resolve against `app/`, not the
-   project root.
-
-3. **Build the bundle.** `gradlew.bat bundleRelease` (Windows) or `./gradlew bundleRelease`, or
-   use the Android Studio wizard. The signed bundle is at
-   `app/build/outputs/bundle/release/app-release.aab`. Raise `versionCode` before every upload,
-   because Play rejects a version code it has already seen.
-
-4. **Upload** it to a testing track in Play Console and opt in to Play App Signing when asked.
-
-The store listing text (title, descriptions, contact details) is drafted in
-[`store/play-listing.md`](store/play-listing.md). The listing's 512 px icon and 1024x500 feature graphic are in `store/graphics/`,
-rendered from the launcher glyph and the app's fonts by `node store/render-graphics.js "$PWD"`
-(run from the repo root; needs Playwright with Chromium).
-
-APKs signed with any earlier local testing key can't be updated in place by the Play build
-(Android refuses an update signed with a different key). Export a backup in Settings first,
-uninstall, install from Play, then restore.
-
 ## Safety note
 
 The 1200/1500 kcal floors are a blunt, general safety net, not medical advice - they exist to
