@@ -908,14 +908,17 @@ private fun MealSectionHeading(mealDate: LocalDate, today: LocalDate) {
                 text = "This asks about yesterday's eating rather than today's, since by the time you're " +
                     "checking in it's already finished and you know the real number - no guessing how the " +
                     "rest of today will go. Pick how it compared to your own usual day, or tap \"Enter exact " +
-                    "calories\" if you know it exactly. You can switch this to ask about today instead under " +
-                    "Settings, if you weigh in in the evening after you've already finished eating.",
+                    "calories\" if you know it exactly - these compare to your own typical eating, not a fixed " +
+                    "calorie amount, since the app learns what's usual for you from what you've logged so far. " +
+                    "You can switch this to ask about today instead under Settings, if you weigh in in the " +
+                    "evening after you've already finished eating.",
             )
         } else {
             InfoTooltipIcon(
                 title = "Logging meals",
                 text = "Pick how much you ate compared to your own usual day, or tap \"Enter exact calories\" " +
-                    "if you know the number.",
+                    "if you know the number. These options compare to your own typical eating, not a fixed " +
+                    "calorie amount - the app learns what's usual for you from what you've logged so far.",
             )
         }
     }
@@ -1025,20 +1028,14 @@ private fun MealInputFields(viewModel: TodayViewModel) {
     val state = viewModel.mealState
 
     if (!state.useExact) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                "vs. your usual",
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            InfoTooltipIcon(
-                title = "vs. your usual",
-                text = "These compare that day to your own typical eating, not a fixed calorie amount - the " +
-                    "app learns what's usual for you from what you've logged so far. Pick whichever best " +
-                    "matches how much you ate compared to a normal day for you. If you know the exact " +
-                    "number, \"Enter exact calories\" gives a more precise estimate than any of these.",
-            )
-        }
+        // A tiny caption, not its own heading row with a tooltip - the explanation already
+        // lives in MealSectionHeading's own info icon just above, so this just needs to label
+        // the chips below without repeating it in a second, equally-tall row.
+        Text(
+            "vs. your usual",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             IntakeLevel.entries.forEach { level ->
                 FilterChip(

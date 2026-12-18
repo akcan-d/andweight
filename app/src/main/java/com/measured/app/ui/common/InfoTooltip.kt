@@ -26,7 +26,10 @@ import androidx.compose.ui.unit.dp
 fun InfoTooltipIcon(title: String, text: String, modifier: Modifier = Modifier) {
     var showInfo by remember { mutableStateOf(false) }
 
-    IconButton(onClick = { showInfo = true }, modifier = modifier) {
+    // Overrides IconButton's default 48dp minimum touch target - at that size, every heading
+    // row carrying one of these next to a short label ends up far taller than the text alone,
+    // reading as a big empty gap above/below it rather than a label row.
+    IconButton(onClick = { showInfo = true }, modifier = modifier.size(24.dp)) {
         Icon(
             Icons.Outlined.Info,
             contentDescription = "What does this mean?",
