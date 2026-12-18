@@ -26,8 +26,8 @@ android {
         applicationId = "com.measured.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 34
-        versionName = "0.34.0"
+        versionCode = 35
+        versionName = "0.35.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

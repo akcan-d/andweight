@@ -7,6 +7,27 @@ can still include a behavior change, not just new features.
 
 ## [Unreleased]
 
+## [0.35.0] - 2026-12-18
+
+### Changed
+- Targets API 36 (Android 16), as Google Play now requires for new apps; moved Health Connect to
+  its stable 1.1.0 client
+
+### Fixed
+- Removed a permission (`REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`) Google Play restricts and
+  scrutinizes heavily; the reminder screen's "allow in background" button now opens the general
+  battery-optimization settings list instead of requesting direct allow-listing
+- Status/navigation bar icons now follow the app's own Light/Dark/High-contrast setting instead of
+  only the OS's, so they no longer go invisible when the two disagree (most noticeable in dark and
+  high-contrast dark mode)
+- Status, Journey and Settings no longer let scrolled content pass underneath the system status
+  bar
+- Journey chart y-axis labels are now centered on their gridlines instead of appearing about half
+  a gridline below them; the unit label no longer overlaps the top tick label, and the bottom tick
+  label no longer collides with the x-axis date labels
+- Shrunk the oversized empty space around "Today's meals" and "vs. your usual" caused by info
+  tooltip icons forcing a larger touch target than the text itself needed
+
 ## [0.34.0] - 2026-11-17
 
 ### Changed
