@@ -1246,135 +1246,162 @@ private fun TrendChartCanvas(
     val maxValue = ticks.last()
     val valueRange = (maxValue - minValue).let { if (it < 0.01) 1.0 else it }
 
-    Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-        // A dedicated gutter to the left of the plotted area, rather than labels floating over
-        // the data - and the unit is named once here instead of repeated on every tick.
-        Column(horizontalAlignment = Alignment.End, modifier = Modifier.width(AXIS_GUTTER_WIDTH)) {
-            Text(unitLabel, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Box(modifier = Modifier.fillMaxWidth().height(CHART_HEIGHT)) {
-                ticks.forEach { tickValue ->
-                    val f = ((tickValue - minValue) / valueRange).toFloat().coerceIn(0f, 1f)
-                    Text(
-                        tickFormatter(tickValue),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.align(Alignment.TopEnd).offset(y = CHART_HEIGHT * (1f - f) - 7.dp),
-                    )
+    Column {
+        // On its own line above the gutter, not stacked inside its Column - that used to push
+        // the tick-label Box down relative to the plot Box next to it (the two need to start at
+        // the exact same y for a gridline and its label to line up), which is why every tick
+        // label read as sitting below its gridline rather than on it.
+        Text(
+            unitLabel,
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.End,
+            modifier = Modifier.width(AXIS_GUTTER_WIDTH),
+        )
+        // Breathing room for the top/bottom tick labels below, which are centered exactly on
+        // their gridline and so straddle the plot area's top and bottom edges by about half a
+        // line - this keeps that overflow from touching the unit label above or the x-axis date
+        // labels below.
+        Spacer(Modifier.height(6.dp))
+
+        Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
+            // A dedicated gutter to the left of the plotted area, rather than labels floating
+            // over the data.
+            Column(horizontalAlignment = Alignment.End, modifier = Modifier.width(AXIS_GUTTER_WIDTH)) {
+                Box(modifier = Modifier.fillMaxWidth().height(CHART_HEIGHT)) {
+                    ticks.forEach { tickValue ->
+                        val f = ((tickValue - minValue) / valueRange).toFloat().coerceIn(0f, 1f)
+                        val tickY = CHART_HEIGHT * (1f - f)
+                        Text(
+                            tickFormatter(tickValue),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            // Centered (not top-aligned) on tickY, same as the gridline it labels -
+                            // aligning first and then offsetting by a fixed dp amount keeps the
+                            // label vertically centered on that y regardless of the text's actual
+                            // rendered height, so this isn't thrown off by font scaling settings.
+                            modifier = Modifier
+                                .align(Alignment.CenterEnd)
+                                .offset(y = tickY - CHART_HEIGHT / 2),
+                        )
+                    }
                 }
             }
-        }
 
-        Box(modifier = Modifier.weight(1f)) {
-            Canvas(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(CHART_HEIGHT)
-                    .semantics { this.contentDescription = contentDescription }
-                    .pointerInput(dates) {
-                        detectTapGestures { offset ->
-                            val tapped = if (dates.size == 1) {
-                                0
-                            } else {
-                                (offset.x / size.width * (dates.size - 1)).roundToInt().coerceIn(0, dates.size - 1)
+            Box(modifier = Modifier.weight(1f)) {
+                Canvas(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(CHART_HEIGHT)
+                        .semantics { this.contentDescription = contentDescription }
+                        .pointerInput(dates) {
+                            detectTapGestures { offset ->
+                                val tapped = if (dates.size == 1) {
+                                    0
+                                } else {
+                                    (offset.x / size.width * (dates.size - 1)).roundToInt().coerceIn(0, dates.size - 1)
+                                }
+                                if (values[tapped] != null) {
+                                    selectedIndex = if (selectedIndex == tapped) null else tapped
+                                }
                             }
-                            if (values[tapped] != null) {
-                                selectedIndex = if (selectedIndex == tapped) null else tapped
+                        },
+                ) {
+                    val chartHeight = size.height
+                    val chartWidth = size.width
+                    fun xFor(index: Int): Float =
+                        if (dates.size == 1) chartWidth / 2f else chartWidth * index / (dates.size - 1).toFloat()
+                    fun yFor(value: Double): Float =
+                        (chartHeight - ((value - minValue) / valueRange * chartHeight)).toFloat()
+
+                    ticks.forEach { tickValue ->
+                        val y = yFor(tickValue)
+                        drawLine(color = gridColor, start = Offset(0f, y), end = Offset(chartWidth, y), strokeWidth = 1.5f)
+                    }
+
+                    goalValue?.let { goal ->
+                        val goalY = yFor(goal)
+                        drawLine(
+                            color = goalColor,
+                            start = Offset(0f, goalY),
+                            end = Offset(chartWidth, goalY),
+                            strokeWidth = 2f,
+                            pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 8f), 0f),
+                        )
+                    }
+
+                    when (style) {
+                        ChartStyle.BAR -> {
+                            val barWidth = (chartWidth / values.size) * 0.6f
+                            values.forEachIndexed { i, value ->
+                                if (value == null) return@forEachIndexed
+                                val x = xFor(i)
+                                drawRect(
+                                    color = color,
+                                    topLeft = Offset(x - barWidth / 2f, yFor(value)),
+                                    size = Size(barWidth, chartHeight - yFor(value)),
+                                )
                             }
                         }
-                    },
-            ) {
-                val chartHeight = size.height
-                val chartWidth = size.width
-                fun xFor(index: Int): Float =
-                    if (dates.size == 1) chartWidth / 2f else chartWidth * index / (dates.size - 1).toFloat()
-                fun yFor(value: Double): Float =
-                    (chartHeight - ((value - minValue) / valueRange * chartHeight)).toFloat()
-
-                ticks.forEach { tickValue ->
-                    val y = yFor(tickValue)
-                    drawLine(color = gridColor, start = Offset(0f, y), end = Offset(chartWidth, y), strokeWidth = 1.5f)
-                }
-
-                goalValue?.let { goal ->
-                    val goalY = yFor(goal)
-                    drawLine(
-                        color = goalColor,
-                        start = Offset(0f, goalY),
-                        end = Offset(chartWidth, goalY),
-                        strokeWidth = 2f,
-                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 8f), 0f),
-                    )
-                }
-
-                when (style) {
-                    ChartStyle.BAR -> {
-                        val barWidth = (chartWidth / values.size) * 0.6f
-                        values.forEachIndexed { i, value ->
-                            if (value == null) return@forEachIndexed
-                            val x = xFor(i)
-                            drawRect(
-                                color = color,
-                                topLeft = Offset(x - barWidth / 2f, yFor(value)),
-                                size = Size(barWidth, chartHeight - yFor(value)),
-                            )
+                        ChartStyle.AREA -> {
+                            runs.forEach { run ->
+                                val points = run.map { i -> Offset(xFor(i), yFor(values[i]!!)) }
+                                if (points.size == 1) {
+                                    drawCircle(color = color, radius = 4f, center = points[0])
+                                    return@forEach
+                                }
+                                val linePath = if (smoothed) smoothPathThrough(points) else straightPathThrough(points)
+                                val fillPath = Path().apply {
+                                    addPath(linePath)
+                                    lineTo(points.last().x, chartHeight)
+                                    lineTo(points.first().x, chartHeight)
+                                    close()
+                                }
+                                drawPath(fillPath, color = color.copy(alpha = 0.25f))
+                                drawPath(linePath, color = color, style = Stroke(width = 4f, cap = StrokeCap.Round))
+                            }
+                        }
+                        ChartStyle.LINE -> {
+                            runs.forEach { run ->
+                                val points = run.map { i -> Offset(xFor(i), yFor(values[i]!!)) }
+                                if (points.size == 1) {
+                                    drawCircle(color = color, radius = 4f, center = points[0])
+                                } else {
+                                    val path = if (smoothed) smoothPathThrough(points) else straightPathThrough(points)
+                                    drawPath(path, color = color, style = Stroke(width = 4f, cap = StrokeCap.Round))
+                                }
+                            }
                         }
                     }
-                    ChartStyle.AREA -> {
-                        runs.forEach { run ->
-                            val points = run.map { i -> Offset(xFor(i), yFor(values[i]!!)) }
-                            if (points.size == 1) {
-                                drawCircle(color = color, radius = 4f, center = points[0])
-                                return@forEach
-                            }
-                            val linePath = if (smoothed) smoothPathThrough(points) else straightPathThrough(points)
-                            val fillPath = Path().apply {
-                                addPath(linePath)
-                                lineTo(points.last().x, chartHeight)
-                                lineTo(points.first().x, chartHeight)
-                                close()
-                            }
-                            drawPath(fillPath, color = color.copy(alpha = 0.25f))
-                            drawPath(linePath, color = color, style = Stroke(width = 4f, cap = StrokeCap.Round))
-                        }
-                    }
-                    ChartStyle.LINE -> {
-                        runs.forEach { run ->
-                            val points = run.map { i -> Offset(xFor(i), yFor(values[i]!!)) }
-                            if (points.size == 1) {
-                                drawCircle(color = color, radius = 4f, center = points[0])
-                            } else {
-                                val path = if (smoothed) smoothPathThrough(points) else straightPathThrough(points)
-                                drawPath(path, color = color, style = Stroke(width = 4f, cap = StrokeCap.Round))
-                            }
-                        }
+
+                    selectedIndex?.let { i ->
+                        val x = xFor(i)
+                        drawLine(
+                            color = color,
+                            start = Offset(x, 0f),
+                            end = Offset(x, chartHeight),
+                            strokeWidth = 2f,
+                            pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 6f), 0f),
+                        )
+                        drawCircle(color = color, radius = 7f, center = Offset(x, yFor(values[i]!!)))
                     }
                 }
 
                 selectedIndex?.let { i ->
-                    val x = xFor(i)
-                    drawLine(
-                        color = color,
-                        start = Offset(x, 0f),
-                        end = Offset(x, chartHeight),
-                        strokeWidth = 2f,
-                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 6f), 0f),
+                    Text(
+                        "${dateLabelFormatter(dates[i])}: ${valueFormatter(values[i]!!)}",
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.9f), MaterialTheme.shapes.extraSmall)
+                            .padding(horizontal = 6.dp, vertical = 2.dp),
                     )
-                    drawCircle(color = color, radius = 7f, center = Offset(x, yFor(values[i]!!)))
                 }
             }
-
-            selectedIndex?.let { i ->
-                Text(
-                    "${dateLabelFormatter(dates[i])}: ${valueFormatter(values[i]!!)}",
-                    style = MaterialTheme.typography.labelSmall,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.9f), MaterialTheme.shapes.extraSmall)
-                        .padding(horizontal = 6.dp, vertical = 2.dp),
-                )
-            }
         }
+
+        Spacer(Modifier.height(6.dp))
     }
 }
 
