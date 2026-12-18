@@ -8,12 +8,16 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsTopHeight
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.selection.toggleable
@@ -183,30 +187,44 @@ fun MainScreen(onDataErased: () -> Unit, initialShortcutTarget: String? = null) 
     ) { padding ->
         NavHost(navController = navController, startDestination = MAIN_TABS_ROUTE) {
             composable(MAIN_TABS_ROUTE) {
-                HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { page ->
-                    when (page) {
-                        TAB_STATUS -> TodayScreen(
-                            contentPadding = padding,
-                            onEditProfile = { navController.navigate(SETTINGS_EDIT_PROFILE_ROUTE) },
-                            initialShortcutTarget = pendingShortcutTarget,
-                            onInitialShortcutTargetConsumed = { pendingShortcutTarget = null },
-                        )
-                        TAB_JOURNEY -> JourneyScreen(
-                            contentPadding = padding,
-                            onShowMilestones = { navController.navigate(JOURNEY_MILESTONES_ROUTE) },
-                            onShowResearch = { navController.navigate(JOURNEY_RESEARCH_ROUTE) },
-                            onShowHistory = { navController.navigate(JOURNEY_HISTORY_ROUTE) },
-                        )
-                        TAB_SETTINGS -> SettingsScreen(
-                            contentPadding = padding,
-                            onViewAllTips = { navController.navigate(SETTINGS_TIPS_ROUTE) },
-                            onShowTutorial = { navController.navigate(SETTINGS_TUTORIAL_ROUTE) },
-                            onEditProfile = { navController.navigate(SETTINGS_EDIT_PROFILE_ROUTE) },
-                            onShowTdeeInfo = { navController.navigate(SETTINGS_TDEE_INFO_ROUTE) },
-                            onShowSupporter = { navController.navigate(SETTINGS_SUPPORTER_ROUTE) },
-                            onDataErased = onDataErased,
-                        )
+                // None of the three tabs has its own top app bar - they're plain scrolling
+                // content with a text header as the first item, so without this a card can
+                // slide up underneath the status bar's clock/wifi/battery icons mid-scroll
+                // before settling back below them. This repaints that strip in the same color
+                // the screen already shows at rest, so scrolled-past content just disappears
+                // behind it instead of showing through.
+                Box(modifier = Modifier.fillMaxSize()) {
+                    HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { page ->
+                        when (page) {
+                            TAB_STATUS -> TodayScreen(
+                                contentPadding = padding,
+                                onEditProfile = { navController.navigate(SETTINGS_EDIT_PROFILE_ROUTE) },
+                                initialShortcutTarget = pendingShortcutTarget,
+                                onInitialShortcutTargetConsumed = { pendingShortcutTarget = null },
+                            )
+                            TAB_JOURNEY -> JourneyScreen(
+                                contentPadding = padding,
+                                onShowMilestones = { navController.navigate(JOURNEY_MILESTONES_ROUTE) },
+                                onShowResearch = { navController.navigate(JOURNEY_RESEARCH_ROUTE) },
+                                onShowHistory = { navController.navigate(JOURNEY_HISTORY_ROUTE) },
+                            )
+                            TAB_SETTINGS -> SettingsScreen(
+                                contentPadding = padding,
+                                onViewAllTips = { navController.navigate(SETTINGS_TIPS_ROUTE) },
+                                onShowTutorial = { navController.navigate(SETTINGS_TUTORIAL_ROUTE) },
+                                onEditProfile = { navController.navigate(SETTINGS_EDIT_PROFILE_ROUTE) },
+                                onShowTdeeInfo = { navController.navigate(SETTINGS_TDEE_INFO_ROUTE) },
+                                onShowSupporter = { navController.navigate(SETTINGS_SUPPORTER_ROUTE) },
+                                onDataErased = onDataErased,
+                            )
+                        }
                     }
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .windowInsetsTopHeight(WindowInsets.statusBars)
+                            .background(MaterialTheme.colorScheme.background),
+                    )
                 }
             }
             composable(SETTINGS_TIPS_ROUTE) {
