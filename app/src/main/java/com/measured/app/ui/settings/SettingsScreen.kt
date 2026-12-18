@@ -678,13 +678,19 @@ private fun ReminderSection(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             TextButton(onClick = {
-                val intent = Intent(
-                    AndroidSettings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
-                    Uri.parse("package:${context.packageName}"),
-                )
-                context.startActivity(intent)
+                // ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS would pop the allow-list dialog
+                // directly, but it needs the REQUEST_IGNORE_BATTERY_OPTIMIZATIONS permission,
+                // which Google Play treats as restricted and scrutinizes heavily for an app like
+                // this one. This settings-list intent needs no special permission - it just opens
+                // the list a notch further in, so the person finds and switches this app off
+                // themselves.
+                try {
+                    context.startActivity(Intent(AndroidSettings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+                } catch (_: ActivityNotFoundException) {
+                    Toast.makeText(context, "Couldn't open battery optimization settings", Toast.LENGTH_SHORT).show()
+                }
             }) {
-                Text("Allow reminders to run in the background")
+                Text("Open battery optimization settings")
             }
         }
     }
