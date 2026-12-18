@@ -34,12 +34,12 @@ raises the floor if explicitly provided), regardless of how aggressive your goal
 
 ### The daily check-in
 
-The weight you log is for today, but by default the meal you log is for **yesterday** - by the
-time you're checking in (typically a morning weigh-in), yesterday's eating is finished and known
-for certain, where today's isn't yet. This lets one check-in finalize both without needing to come
-back once today is actually over. If you weigh in in the evening or before bed instead, after
-you've already finished eating for the day, a setting under Settings &gt; Check-in switches the
-meal question to be about today instead (`MealTimingMode` in
+The weight you log is for today, and by default the meal you log is for **today** too - the least
+surprising reading of a panel titled "Today", and what suits an evening or before-bed check-in,
+after you've already finished eating for the day. If you weigh in in the morning instead, before
+today's eating has happened, a setting under Settings &gt; Check-in switches the meal question to
+be about yesterday instead, since by then yesterday's eating is finished and known for certain
+(`MealTimingMode` in
 [`TodayViewModel.kt`](app/src/main/java/com/measured/app/ui/today/TodayViewModel.kt)).
 
 A small dot on the Status tab's nav icon shows up whenever today's check-in - whichever date's

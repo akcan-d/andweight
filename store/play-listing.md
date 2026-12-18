@@ -18,10 +18,10 @@ Measured works out how many calories your body actually burns, without logging e
 Most calorie calculators guess your maintenance calories (TDEE) from a formula. Measured works it out from what actually happens to your weight. Each day you log your weight and roughly how much you ate. Each week the app compares the two and adjusts your estimate. The longer you use it, the more it reflects your own body.
 
 A 2-MINUTE DAILY CHECK-IN
-• Log today's weight and how much you ate yesterday
+• Log today's weight and roughly how much you ate today
 • No food diary or barcode scanning: choose from "much less than usual" to "much more than usual"
 • Prefer exact numbers? Switch to exact-calorie entry at any time
-• Weigh in at night instead? Change the check-in to cover today's meals
+• Weigh in first thing in the morning? Switch the check-in to cover yesterday's meals
 
 AN ESTIMATE THAT ADAPTS TO YOU
 • Your maintenance-calorie estimate is updated every week from your real results
